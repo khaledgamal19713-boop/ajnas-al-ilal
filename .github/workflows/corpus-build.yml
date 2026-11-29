@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/corpus-build.yml"
       - ".github/workflows/train-isnad-weights.yml"
+      - ".github/workflows/train-isnad-graph-weights.yml"
+      - "training/train_isnad_graph_embeddings.py"
       - "training/train_isnad_tagger.py"
   workflow_dispatch:
     inputs:
