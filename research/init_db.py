@@ -16,6 +16,7 @@ def main():
     if "external_book_id" not in cols:
         db.execute("ALTER TABLE source_witnesses ADD COLUMN external_book_id TEXT")
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_witness_source_book ON source_witnesses(source_id,external_book_id)")
+    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_passage_witness_page ON source_passages(witness_id,external_book_id,external_page_id)")
     aux=Path(__file__).with_name("passage_aux.sql").read_text(encoding="utf-8")
     db.executescript(aux)
     db.commit()
