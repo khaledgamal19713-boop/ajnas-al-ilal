@@ -45,8 +45,8 @@ jobs:
             --out data/derived/isnad_extraction_weak_sft.jsonl
       - name: Build ordered route contrast dataset
         run: |
-          python research/build_route_contrasts.py \\
-            --input data/derived/candidate_routes.jsonl \\
+          python research/build_route_contrasts.py \
+            --input data/derived/candidate_routes.jsonl \
             --output data/derived/route_contrasts.jsonl
       - name: Run route contrast unit tests
         run: |
