@@ -38,7 +38,7 @@ jobs:
       - name: Install CPU PyTorch
         run: pip install --index-url https://download.pytorch.org/whl/cpu torch
       - name: Train classifier
-        run: python training/train_critic_marker_classifier.py --input data/critic_marker_dataset.jsonl --output output/critic-marker --epochs 12
+        run: python training/train_critic_marker_classifier.py --input data/critic_marker_dataset.jsonl --output output/critic-marker --epochs 6
       - name: Package and checksum
         run: |
           sha256sum output/critic-marker/* > output/critic-marker/SHA256SUMS
