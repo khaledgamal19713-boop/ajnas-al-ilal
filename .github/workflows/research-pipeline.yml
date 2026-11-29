@@ -1,0 +1,24 @@
+name: Research pipeline checks
+on:
+  push:
+    paths:
+      - "research/**"
+      - ".github/workflows/research-pipeline.yml"
+  pull_request:
+    paths:
+      - "research/**"
+      - ".github/workflows/research-pipeline.yml"
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m compileall -q research
+      - name: Test multi-route importer
+        run: python -m unittest discover -s research -p "test_*.py" -v
+      - name: Initialize schema
+        run: python research/init_db.py --db /tmp/illal-research.sqlite
