@@ -1,0 +1,61 @@
+name: Acquire MASAQ classical Arabic morphology corpus
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-masaq-linguistic-data.yml"
+  workflow_dispatch:
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download published MASAQ version 4
+        run: |
+          mkdir -p data/masaq
+          curl -fL --retry 3 --retry-delay 5             "https://api.data.mendeley.com/datasets/9yvrzxktmr/zip/file_downloaded?version=4"             -o data/masaq/masaq-v4.zip
+          unzip -q data/masaq/masaq-v4.zip -d data/masaq/unpacked
+      - name: Inventory data files and preserve attribution
+        run: |
+          find data/masaq/unpacked -type f -printf '%P\t%s bytes\n' | sort
+          cat > data/masaq/SOURCE.txt <<'EOF'
+          MASAQ: Morphologically-Analyzed and Syntactically-Annotated Quran Dataset
+          Dataset: https://data.mendeley.com/datasets/9yvrzxktmr/4
+          DOI: 10.17632/9yvrzxktmr.4
+          License: CC BY 4.0
+          Attribution: Sawalha, Majdi; Yagi, Sane; Alshargi, Faisal; Hammo, Bassam; Alshdaifat, Abdallah.
+          This is a source corpus; preserve the original files unchanged.
+          EOF
+          python - <<'PY'
+          import csv, json
+          from pathlib import Path
+          root=Path("data/masaq/unpacked")
+          for p in root.rglob("*"):
+              if not p.is_file(): continue
+              if p.suffix.lower() in {".csv",".tsv"}:
+                  with p.open(encoding="utf-8-sig",newline="") as f:
+                      sample=f.read(4096); f.seek(0)
+                      try:
+                          dialect=csv.Sniffer().sniff(sample,delimiters=",\t;")
+                          reader=csv.reader(f,dialect)
+                          print("TABLE",p.name,"HEADER",next(reader,None))
+                          print("SAMPLE",next(reader,None))
+                      except Exception as e: print("TABLE_INSPECTION",p.name,str(e))
+              elif p.suffix.lower()==".json":
+                  try:
+                      obj=json.loads(p.read_text(encoding="utf-8"))
+                      print("JSON",p.name,"TYPE",type(obj).__name__,"SAMPLE",str(obj)[:2500])
+                  except Exception as e: print("JSON_INSPECTION",p.name,str(e))
+          PY
+      - name: Package original dataset
+        run: |
+          tar -czf masaq-classical-arabic-v4.tar.gz -C data/masaq .
+          sha256sum masaq-classical-arabic-v4.tar.gz > masaq-classical-arabic-v4.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masaq-classical-arabic-corpus-v4
+          path: |
+            masaq-classical-arabic-v4.tar.gz
+            masaq-classical-arabic-v4.sha256
+          retention-days: 90
