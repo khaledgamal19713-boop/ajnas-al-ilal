@@ -39,13 +39,18 @@ def metrics(model,loader,device,nc):
   for x,y in loader:
    p=model(x.to(device)).argmax(-1).cpu()
    for a,b in zip(y.tolist(),p.tolist()):cm[a][b]+=1
- f=[]
+ f=[]; supported=[]
  for i in range(nc):
   tp=cm[i][i]; fp=sum(cm[j][i] for j in range(nc) if j!=i); fn=sum(cm[i][j] for j in range(nc) if j!=i)
   pr=tp/(tp+fp) if tp+fp else 0; re=tp/(tp+fn) if tp+fn else 0
-  f.append(2*pr*re/(pr+re) if pr+re else 0)
+  score=2*pr*re/(pr+re) if pr+re else 0
+  if sum(cm[i])>0: f.append(score); supported.append(i)
  total=sum(map(sum,cm)); acc=sum(cm[i][i] for i in range(nc))/total if total else 0
- return {"accuracy":acc,"macro_f1":sum(f)/nc,"per_class_f1":f,"confusion_matrix":cm}
+ return {"accuracy":acc,"macro_f1":sum(f)/len(f) if f else 0,
+         "supported_test_class_indices":supported,"per_class_f1_all_labels":[
+          (2*(cm[i][i]/max(1,sum(cm[j][i] for j in range(nc))))*(cm[i][i]/max(1,sum(cm[i])))/
+           max(1e-12,(cm[i][i]/max(1,sum(cm[j][i] for j in range(nc))))+(cm[i][i]/max(1,sum(cm[i])))))
+          if sum(cm[i]) else None for i in range(nc)],"confusion_matrix":cm}
 def main():
  p=argparse.ArgumentParser();p.add_argument("--input",required=True,type=Path);p.add_argument("--output",required=True,type=Path)
  p.add_argument("--epochs",type=int,default=12);p.add_argument("--seed",type=int,default=20261129);a=p.parse_args()
