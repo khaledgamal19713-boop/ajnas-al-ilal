@@ -13,7 +13,7 @@ on:
       window_chars:
         description: "Context window around each marker"
         required: true
-        default: "1500"
+        default: "1501"
 jobs:
   build:
     runs-on: ubuntu-latest
