@@ -1,0 +1,41 @@
+name: Acquire licensed MAQAM morphology corpus
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/acquire-maqam.yml"
+      - "research/audit_maqam.py"
+  workflow_dispatch:
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download pinned MAQAM source release
+        run: |
+          git clone --filter=blob:none https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus.git vendor/maqam
+          git -C vendor/maqam checkout 2e52c1354a901e998a311c94f43d14c99f467f6f
+          mkdir -p data/maqam
+          cp -a vendor/maqam/data/. data/maqam/
+          cp vendor/maqam/LICENSE data/maqam/CODE-LICENSE-MIT.txt
+          cp vendor/maqam/README.md data/maqam/SOURCE-README.md
+      - name: Audit morphology corpus and split files
+        run: |
+          python research/audit_maqam.py --data-dir data/maqam --output data/maqam/maqam_manifest.json
+          cat data/maqam/maqam_manifest.json
+          cat data/maqam/maqam_manifest.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Package licensed morphology data
+        run: |
+          tar -czf maqam-morphology-data.tar.gz -C data maqam
+          sha256sum maqam-morphology-data.tar.gz > maqam-morphology-data.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maqam-morphology-data
+          path: |
+            maqam-morphology-data.tar.gz
+            maqam-morphology-data.sha256
+          retention-days: 30
