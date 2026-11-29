@@ -6,7 +6,8 @@ import hashlib
 import json
 from pathlib import Path
 
-REQUIRED = {"surah_index", "verse_index", "word_index", "word", "lex", "pos", "root"}
+KEYS = {"surah_index", "verse_index", "word_index"}
+BASE_FEATURES = {"lex", "pos"}
 SPLITS = [
     "Q_Train_imlaay.csv", "Q_Tune_imlaay.csv",
     "Q_Train_uthmani.csv", "Q_Tune_uthmani.csv",
@@ -14,44 +15,52 @@ SPLITS = [
 ]
 
 
+def required_for(name):
+    if name == "MAQAM Dataset.csv":
+        return KEYS | BASE_FEATURES | {"root", "tanzil_imlaay", "tanzil_uthmani"}
+    if name == "MAQAM_Gold_data.csv":
+        return KEYS | BASE_FEATURES | {"word", "root"}
+    return KEYS | BASE_FEATURES | {"word"}
+
+
 def inspect_csv(path):
     digest = hashlib.sha256()
     with path.open("rb") as raw:
         for chunk in iter(lambda: raw.read(1024 * 1024), b""):
             digest.update(chunk)
-    counts = {}
-    unique_words = set()
-    unique_roots = set()
-    unique_lemmas = set()
-    unique_pos = set()
-    unique_keys = set()
+    unique_words, unique_roots, unique_lemmas, unique_pos, unique_keys = set(), set(), set(), set(), set()
     duplicate_keys = 0
     missing = {}
     with path.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         columns = reader.fieldnames or []
-        required_missing = sorted(REQUIRED - set(columns))
+        required_missing = sorted(required_for(path.name) - set(columns))
         if required_missing:
             raise ValueError(f"{path.name}: missing required columns {required_missing}; columns={columns}")
         rows = 0
         for row in reader:
             rows += 1
-            for col in ("word", "lex", "root", "pos"):
-                value = (row.get(col) or "").strip()
-                if not value:
+            word = (row.get("word") or row.get("tanzil_diac_imlaay") or row.get("tanzil_imlaay") or "").strip()
+            for col, value in (
+                ("word", word), ("lex", row.get("lex") or ""),
+                ("root", row.get("root") or ""), ("pos", row.get("pos") or "")
+            ):
+                if not str(value).strip():
                     missing[col] = missing.get(col, 0) + 1
-            unique_words.add((row.get("word") or "").strip())
-            unique_roots.add((row.get("root") or "").strip())
-            unique_lemmas.add((row.get("lex") or "").strip())
-            unique_pos.add((row.get("pos") or "").strip())
-            key = tuple((row.get(k) or "").strip() for k in
-                        ("surah_index", "verse_index", "word_index"))
+            if word:
+                unique_words.add(word)
+            if row.get("lex"):
+                unique_lemmas.add(row["lex"].strip())
+            if row.get("root"):
+                unique_roots.add(row["root"].strip())
+            if row.get("pos"):
+                unique_pos.add(row["pos"].strip())
+            key = tuple((row.get(k) or "").strip() for k in ("surah_index", "verse_index", "word_index"))
             if key in unique_keys:
                 duplicate_keys += 1
             unique_keys.add(key)
-        counts = {
-            "rows": rows,
-            "columns": columns,
+        return {
+            "rows": rows, "columns": columns,
             "unique_surface_forms": len(unique_words),
             "unique_lemmas": len(unique_lemmas),
             "unique_roots": len(unique_roots),
@@ -61,7 +70,6 @@ def inspect_csv(path):
             "sha256": digest.hexdigest(),
             "bytes": path.stat().st_size,
         }
-    return counts
 
 
 def main():
@@ -69,8 +77,7 @@ def main():
     p.add_argument("--data-dir", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
-    reports = {}
-    errors = {}
+    reports, errors = {}, {}
     for name in SPLITS:
         path = a.data_dir / name
         if path.exists():
@@ -78,16 +85,6 @@ def main():
                 reports[name] = inspect_csv(path)
             except Exception as exc:
                 errors[name] = str(exc)
-    for script in ("imlaay", "uthmani"):
-        train = reports.get(f"Q_Train_{script}.csv")
-        tune = reports.get(f"Q_Tune_{script}.csv")
-        if train and tune:
-            reports[f"split_check_{script}"] = {
-                "train_rows": train["rows"],
-                "tune_rows": tune["rows"],
-                "separate_files": True,
-                "note": "Verse-word overlap is checked in the training-data builder before model fitting."
-            }
     manifest = {
         "dataset": "MAQAM Quranic Arabic Morphological Analysis and Disambiguation",
         "source": "https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus",
@@ -98,10 +95,8 @@ def main():
         "reports": reports,
         "audit_errors": errors,
         "audit_status": "complete" if not errors else "partial_with_file_errors",
-        "training_policy": (
-            "Use Q_Train for fitting and Q_Tune for validation only after the "
-            "word-position split audit; do not use Q_All as a held-out test set."
-        )
+        "data_note": "Q_Train/Q_Tune omit the root column; root is joined by surah/verse/word position from MAQAM Dataset.csv.",
+        "training_policy": "Use Q_Train for fitting, Q_Tune for validation, and MAQAM_Gold_data only if position-disjoint from both. Q_All is excluded."
     }
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
