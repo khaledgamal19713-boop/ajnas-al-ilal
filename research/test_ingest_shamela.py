@@ -23,7 +23,12 @@ class ShamelaIngestSmokeTest(unittest.TestCase):
             run=subprocess.run([sys.executable,str(SCRIPT),"--root",str(root),"--db",str(dbpath)],
                                capture_output=True,text=True)
             self.assertEqual(run.returncode,0,run.stdout+run.stderr)
+            rerun=subprocess.run([sys.executable,str(SCRIPT),"--root",str(root),"--db",str(dbpath)],
+                                  capture_output=True,text=True)
+            self.assertEqual(rerun.returncode,0,rerun.stdout+rerun.stderr)
             db=sqlite3.connect(dbpath)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM source_witnesses").fetchone()[0],1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM source_passages").fetchone()[0],1)
             row=db.execute("""SELECT p.text_original,a.footnotes_original,a.page_order,w.work_title
               FROM source_passages p JOIN passage_aux a USING(passage_id)
               JOIN source_witnesses w USING(witness_id)""").fetchone()
