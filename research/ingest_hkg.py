@@ -85,7 +85,7 @@ def main():
       JOIN selected_groups sg ON sg.group_id=COALESCE(s.group_id,h.group_id)
       LEFT JOIN sanad_rawis sr ON sr.sanad_id=s.id
       LEFT JOIN rawis r ON r.id=sr.rawi_id
-      ORDER BY selected_group_id,s.id,sr.pos
+      ORDER BY s.id,sr.pos
     """
     route_count=0
     with rf_path.open("w",encoding="utf-8") as rf:
