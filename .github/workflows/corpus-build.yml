@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/corpus-build.yml"
+      - ".github/workflows/train-isnad-weights.yml"
+      - "training/train_isnad_tagger.py"
   workflow_dispatch:
     inputs:
       min_routes:
