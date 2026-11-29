@@ -21,3 +21,13 @@ CREATE INDEX IF NOT EXISTS idx_text_candidates_review
   ON text_mining_candidates(review_status,marker_family);
 CREATE INDEX IF NOT EXISTS idx_text_candidates_passage
   ON text_mining_candidates(passage_id);
+
+CREATE TABLE IF NOT EXISTS candidate_case_links (
+  candidate_id INTEGER PRIMARY KEY REFERENCES text_mining_candidates(candidate_id),
+  case_id INTEGER NOT NULL REFERENCES illal_cases(case_id),
+  imported_by TEXT NOT NULL,
+  imported_at_utc TEXT NOT NULL,
+  UNIQUE(case_id,candidate_id)
+);
+CREATE INDEX IF NOT EXISTS idx_candidate_case_links_case
+  ON candidate_case_links(case_id);
