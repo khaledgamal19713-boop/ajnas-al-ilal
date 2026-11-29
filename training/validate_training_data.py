@@ -36,6 +36,8 @@ def main():
             errors.append(f"line {line_no}: case leakage across {old}/{x['split']}: {x['case_id']}")
         if x.get("synthetic") is True:
             errors.append(f"line {line_no}: synthetic example is forbidden")
+    if counts["train"]==0: errors.append("training split is empty")
+    if counts["test"]==0: errors.append("test split is empty; keep a case-disjoint holdout")
     report={"examples":len(seen_ids),"split_counts":counts,"unique_cases":len(case_splits),"errors":errors}
     print(json.dumps(report,ensure_ascii=False,indent=2))
     raise SystemExit(1 if errors else 0)
