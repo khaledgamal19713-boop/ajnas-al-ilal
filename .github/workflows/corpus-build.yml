@@ -61,6 +61,14 @@ jobs:
           tar -czf hadith-route-corpus.tar.gz -C data/derived .
           sha256sum hadith-route-corpus.tar.gz > hadith-route-corpus.sha256
           cat data/derived/ingest_report.json
+          cat data/derived/route_contrasts.jsonl.report.json
+          {
+            echo "## Hadith route corpus"
+            cat data/derived/ingest_report.json
+            echo
+            echo "## Ordered route contrasts (descriptive candidates, not illal verdicts)"
+            cat data/derived/route_contrasts.jsonl.report.json
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: hadith-route-corpus
