@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مراجعة مرشحات كتب العلل</title>
+<style>
+:root{color-scheme:light;--ink:#17212b;--muted:#657383;--line:#d9e0e7;--paper:#f4f6f8;--card:#fff;--accent:#174d70;--good:#176b45;--bad:#9b3434}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 system-ui,"Noto Naskh Arabic",sans-serif}
+header{background:#173c55;color:white;padding:18px max(18px,calc((100% - 1100px)/2))}
+header h1{font-size:22px;margin:0 0 4px}header p{margin:0;color:#dce8ef;font-size:14px}
+main{max-width:1100px;margin:20px auto;padding:0 14px;display:grid;gap:14px}
+.panel,.candidate{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.filelabel,select,input,textarea{font:inherit}
+button,.filelabel{border:0;border-radius:8px;padding:9px 14px;background:var(--accent);color:white;cursor:pointer}
+button.secondary{background:#e8edf1;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=file]{display:none}input[type=text],select,textarea{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink)}
+#progress{color:var(--muted);font-size:14px;margin-inline-start:auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:grid;gap:4px}.field label{font-size:13px;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:13px}
+.pill{background:#edf2f6;border-radius:99px;padding:2px 9px}
+h2{font-size:19px;margin:0 0 8px}.snippet{white-space:pre-wrap;overflow-wrap:anywhere;background:#fbfcfd;border:1px solid var(--line);border-radius:8px;padding:16px;min-height:160px;font-size:18px}
+mark{background:#ffdf7e;padding:0 2px;border-radius:3px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button.accept{background:var(--good)}button.reject{background:var(--bad)}
+textarea{width:100%;min-height:76px;resize:vertical}
+.notice{font-size:13px;color:var(--muted)}
+@media(max-width:650px){.grid{grid-template-columns:1fr}#progress{width:100%;margin:0}}
+</style>
+</head>
+<body>
+<header><h1>مراجعة مرشحات نصوص العلل</h1><p>أداة محلية لمراجعة المقاطع المستخرجة من مصادرها. لا تصدر حكمًا حديثيًا ولا تنشئ قضية قبل اعتماد الباحث.</p></header>
+<main>
+<section class="panel">
+ <div class="controls">
+  <label class="filelabel" for="file">فتح ملف المرشحات JSONL</label><input id="file" type="file" accept=".jsonl,.ndjson,.txt">
+  <button id="export" disabled>تصدير قرارات المراجعة</button>
+  <button id="exportAll" class="secondary" disabled>تصدير السجل الكامل</button>
+  <span id="progress">لم يُحمّل ملف بعد</span>
+ </div>
+ <p class="notice">تُقرأ الملفات داخل المتصفح فقط. احفظ قراراتك بالتصدير الدوري؛ لا تُرسل الأداة النصوص إلى خادم.</p>
+ <div class="controls">
+  <select id="filter"><option value="all">كل المرشحات</option><option value="pending">غير المراجع</option><option value="accepted_as_case">اعتمادها مدخلًا لقضية</option><option value="rejected">مرفوض</option><option value="merged">مدمج في مرشح آخر</option></select>
+  <input id="search" type="text" placeholder="بحث في النص أو اسم الكتاب">
+  <button id="prev" class="secondary" disabled>السابق</button><button id="next" class="secondary" disabled>التالي</button>
+ </div>
+</section>
+<section class="candidate">
+ <div class="meta" id="meta"></div>
+ <h2 id="heading">حمّل ملف المرشحات للبدء</h2>
+ <div class="snippet" id="snippet">لا تظهر هنا إلا المقاطع الموجودة في الملف الذي تختاره.</div>
+ <div class="grid" style="margin-top:14px">
+  <div class="field"><label for="reviewer">اسم المراجع</label><input id="reviewer" type="text" autocomplete="name"></div>
+  <div class="field"><label for="role">وظيفة المقطع في القضية (عند اعتماده)</label>
+   <select id="role"><option value="question">سؤال</option><option value="critic_response">جواب الناقد</option><option value="narration">رواية أو طريق</option><option value="commentary">تعليق أو شرح</option><option value="cross_reference">إحالة</option><option value="edition_variant">اختلاف نسخة</option></select>
+  </div>
+ </div>
+ <div class="field" style="margin-top:10px"><label for="note">ملحوظة المراجع / سبب الرفض أو الدمج</label><textarea id="note"></textarea></div>
+ <div class="actions">
+  <button class="accept" id="accept" disabled>اعتماد كمدخل قضية</button>
+  <button class="reject" id="reject" disabled>رفض</button>
+  <button class="secondary" id="merge" disabled>دمج في مرشح آخر</button>
+  <button class="secondary" id="defer" disabled>تأجيل</button>
+  <button class="secondary" id="clear" disabled>مسح قرار هذا المرشح</button>
+ </div>
+ <p class="notice">الاعتماد هنا يعني صلاحية المقطع للانتقال إلى تحرير القضية، لا ثبوت علة ولا صحة نسبة قول إلى ناقد. راجع النص الكامل والطبعة قبل الاعتماد النهائي.</p>
+</section>
+</main>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ let rows=[],visible=[],index=0;
+ const KEY="illal-candidate-review-v1";
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){saved={}}
+ const statusLabel={pending:"غير مراجع",accepted_as_case:"اعتماد كمدخل قضية",rejected:"مرفوض",merged:"مدمج"};
+ function ann(r){return saved[String(r.candidate_id)]||{review_status:r.review_status||"pending",reviewer:"",note:"",passage_role:"question"}}
+ function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){$("progress").textContent="تعذر حفظ الذاكرة المحلية؛ صدّر القرارات الآن."}}
+ function current(){return visible[index]}
+ function setDecision(status){
+  const r=current();if(!r)return;
+  saved[String(r.candidate_id)]={...ann(r),review_status:status,reviewer:$("reviewer").value,note:$("note").value,passage_role:$("role").value,reviewed_at:new Date().toISOString()};
+  persist();render();
+ }
+ function updateVisible(){
+  const f=$("filter").value,q=$("search").value.trim().toLowerCase();
+  visible=rows.filter(r=>{
+   const a=ann(r),status=a.review_status||"pending";
+   const ok=f==="all"||status===f;
+   const hay=[r.candidate_text,r.marker_text,r.work_title,r.author,r.external_book_id,r.external_page_id].join(" ").toLowerCase();
+   return ok&&(!q||hay.includes(q));
+  });
+  index=Math.min(index,Math.max(0,visible.length-1));render();
+ }
+ function render(){
+  const r=current(),has=!!r;
+  ["accept","reject","merge","defer","clear","prev","next","export","exportAll"].forEach(id=>$(id).disabled=!rows.length);
+  $("prev").disabled=!has||index===0;$("next").disabled=!has||index>=visible.length-1;
+  $("accept").disabled=$("reject").disabled=$("merge").disabled=$("defer").disabled=$("clear").disabled=!has;
+  $("meta").replaceChildren();$("snippet").replaceChildren();
+  if(!has){$("heading").textContent=rows.length?"لا توجد نتائج مطابقة":"حمّل ملف المرشحات للبدء";$("snippet").textContent="";$("progress").textContent=rows.length?"0 نتيجة":"لم يُحمّل ملف بعد";return}
+  const a=ann(r);
+  $("heading").textContent=r.work_title||("مرشح رقم "+r.candidate_id);
+  $("progress").textContent=(index+1)+" / "+visible.length+" — إجمالي "+rows.length;
+  const details=[["المؤلف",r.author],["الكتاب الخارجي",r.external_book_id],["الجزء",r.volume_label],["الصفحة",r.page_label],["المعرّف",r.candidate_id],["الحالة",statusLabel[a.review_status]||a.review_status]];
+  for(const [k,v] of details){if(v===undefined||v===null||v==="")continue;const s=document.createElement("span");s.className="pill";s.textContent=k+": "+v;$("meta").append(s)}
+  const txt=String(r.candidate_text||"");const start=Number(r.marker_start)-Number(r.window_start),end=Number(r.marker_end)-Number(r.window_start);
+  if(start>=0&&end>start&&end<=txt.length){$("snippet").append(document.createTextNode(txt.slice(0,start)));const m=document.createElement("mark");m.textContent=txt.slice(start,end);$("snippet").append(m,document.createTextNode(txt.slice(end)))}else $("snippet").textContent=txt;
+  $("reviewer").value=a.reviewer||"";$("note").value=a.note||"";$("role").value=a.passage_role||"question";
+ }
+ $("file").addEventListener("change",async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const text=await file.text();const parsed=[];
+  for(const [i,line] of text.split(/\r?\n/).entries()){if(!line.trim())continue;try{parsed.push(JSON.parse(line))}catch(err){alert("خطأ JSON في السطر "+(i+1));return}}
+  rows=parsed.filter(r=>r.candidate_id!==undefined&&r.candidate_text!==undefined);
+  rows.forEach(r=>{if(!saved[String(r.candidate_id)])saved[String(r.candidate_id)]={review_status:r.review_status||"pending",reviewer:"",note:"",passage_role:"question"}});
+  persist();updateVisible();
+ });
+ $("filter").addEventListener("change",updateVisible);$("search").addEventListener("input",updateVisible);
+ $("prev").onclick=()=>{index--;render()};$("next").onclick=()=>{index++;render()};
+ $("accept").onclick=()=>setDecision("accepted_as_case");$("reject").onclick=()=>setDecision("rejected");
+ $("merge").onclick=()=>setDecision("merged");$("defer").onclick=()=>setDecision("pending");
+ $("clear").onclick=()=>{if(current()){delete saved[String(current().candidate_id)];persist();render()}};
+ function download(name,content){const blob=new Blob([content],{type:"application/x-ndjson;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+ $("export").onclick=()=>{
+  const out=rows.filter(r=>saved[String(r.candidate_id)]&&saved[String(r.candidate_id)].reviewed_at).map(r=>({...r,review:saved[String(r.candidate_id)]}));
+  download("illal-review-decisions.jsonl",out.map(x=>JSON.stringify(x)).join("\n")+"\n");
+ };
+ $("exportAll").onclick=()=>{
+  const out=rows.map(r=>({...r,review:ann(r)}));
+  download("illal-candidates-with-review.jsonl",out.map(x=>JSON.stringify(x)).join("\n")+"\n");
+ };
+})();
+</script>
+</body></html>
