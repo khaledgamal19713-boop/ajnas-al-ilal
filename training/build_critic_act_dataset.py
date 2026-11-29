@@ -46,7 +46,7 @@ def main():
         raise SystemExit(f"Insufficient distinct classes or book-level split coverage: labels={labels}, splits={dict(splits)}")
     a.output.parent.mkdir(parents=True,exist_ok=True)
     with a.output.open("w",encoding="utf-8") as f:
-        for r in rows:f.write(json.dumps(r,ensure_ascii=False)+"\\n")
+        for r in rows:f.write(json.dumps(r,ensure_ascii=False)+"\n")
     report={"examples":len(rows),"labels":labels,"counts_by_label":dict(counts),
             "counts_by_split":dict(splits),"split_unit":"book_id (prevents pages from same book crossing splits)",
             "supervision":"weak regex marker-family labels, not human adjudication",
