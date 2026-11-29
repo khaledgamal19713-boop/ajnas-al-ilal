@@ -1,0 +1,74 @@
+version: 1
+project: "تقنين علل الحديث"
+policy:
+  preserve_original_text: true
+  preserve_edition_identity: true
+  no_narrator_merge_by_name_only: true
+  no_automatic_hadith_verdicts: true
+  synthetic_data_is_test_only: true
+sources:
+  - id: shamela4_full_db_2026
+    title: "Shamela4 Full Islamic Library Corpus"
+    type: full_text_library
+    url: "https://huggingface.co/datasets/AuthenticIlm/Shamela4_Full_DB"
+    snapshot_date: "2026-04-26"
+    declared_books: 8589
+    declared_pages: 7611186
+    declared_size: "about 19 GB"
+    license_label: "MIT on dataset card; underlying editorial/digitization rights require separate review"
+    relevant_categories:
+      - "09__العلل-والسؤلات-الحديثية"
+      - "06__كتب-السنة"
+      - "07__شروح-الحديث"
+      - "08__التخريج-والأطراف"
+      - "10__علوم-الحديث"
+      - "26__التراجم-والطبقات"
+      - "27__الأنساب"
+      - "29__كتب-اللغة"
+      - "30__الغريب-والمعاجم"
+      - "31__النحو-والصرف"
+    role: "Primary text discovery; edition-level verification remains mandatory"
+    caveats:
+      - "Dataset card reports raw text with minimal markup and CR line endings."
+      - "Some books may have is_hidden metadata and editorial rights restrictions."
+      - "Compilation license does not automatically relicense every modern critical edition."
+  - id: hadith_kg_qataruts
+    title: "الجامع — Hadith Knowledge Graph"
+    type: relational_hadith_knowledge_graph
+    repository: "https://github.com/qataruts/hadith"
+    data_url: "https://huggingface.co/datasets/emadjumaah/hadith-kg"
+    file: "hadith-kg.db"
+    declared_hadiths: 715790
+    declared_sanads: 577024
+    declared_sanad_narrator_links: 4414211
+    declared_narrators: 49844
+    declared_criticism_statements: 127863
+    license: "CC-BY-4.0"
+    role: "Route discovery, narrator network, hadith text, linked jarh-wa-ta'dil"
+    audit_caveats:
+      - "Project DATA_REPORT.md reports 6351 broken-link hadiths."
+      - "Project DATA_REPORT.md reports 6302 unresolved inline narrator mentions."
+      - "Project DATA_REPORT.md reports 461 meaning groups with no hadith."
+      - "Project DATA_REPORT.md reports declared repeat_qty mismatch in 9730 of 20744 groups."
+      - "Re-run source audit against the downloaded revision before scientific use."
+  - id: sanadset_650k_v5
+    title: "Sanadset 650K: Data on Hadith Narrators"
+    type: sanad_corpus
+    url: "https://data.mendeley.com/datasets/5xth87zwb5/5"
+    doi: "10.17632/5xth87zwb5.5"
+    declared_records: 650986
+    declared_books: 926
+    license: "CC-BY-4.0"
+    role: "Independent comparison corpus and external validation candidate"
+    caveats:
+      - "Do not assume records are independent from other hadith datasets."
+      - "Inspect field definitions and source editions before merging."
+  - id: lk_hadith_corpus
+    title: "LK-Hadith Corpus"
+    type: annotated_hadith_corpus
+    repository: "https://github.com/ShathaTm/LK-Hadith-Corpus"
+    declared_hadiths: 39038
+    role: "Auxiliary corpus for isnad/matn segmentation experiments"
+    caveats:
+      - "Repository reports mixed annotation provenance; some books are automatically labelled."
+      - "Audit book-specific annotation method before use."
