@@ -1,0 +1,51 @@
+name: Train compact isnad extraction weights
+on:
+  workflow_run:
+    workflows: ["Build real hadith route corpus"]
+    types: [completed]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  train:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download source-linked corpus artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: hadith-route-corpus
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: corpus-artifact
+      - name: Unpack extracted dataset
+        run: |
+          mkdir -p data/derived
+          tar -xzf corpus-artifact/hadith-route-corpus.tar.gz -C data/derived
+          test -s data/derived/isnad_extraction_weak_sft.jsonl
+          wc -l data/derived/isnad_extraction_weak_sft.jsonl
+      - name: Install CPU training runtime
+        run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - name: Train task-specific weights
+        run: |
+          python training/train_isnad_tagger.py             --input data/derived/isnad_extraction_weak_sft.jsonl             --output output/isnad-tagger             --max-examples 30000             --epochs 3             --batch-size 64
+      - name: Package and checksum weights
+        run: |
+          sha256sum output/isnad-tagger/isnad_tagger.pt output/isnad-tagger/vocab.json output/isnad-tagger/training_manifest.json > output/isnad-tagger/SHA256SUMS
+          tar -czf ajnas-isnad-tagger-weights.tar.gz -C output/isnad-tagger .
+          sha256sum ajnas-isnad-tagger-weights.tar.gz > ajnas-isnad-tagger-weights.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ajnas-isnad-tagger-weights
+          path: |
+            ajnas-isnad-tagger-weights.tar.gz
+            ajnas-isnad-tagger-weights.sha256
+          retention-days: 90
