@@ -72,3 +72,15 @@ python research/ingest_hkg.py --source data/hadith-kg.db --out data/smoke --min-
 - Sanadset 650K: https://data.mendeley.com/datasets/5xth87zwb5/5
 
 راجع `sources.yaml` للتفاصيل والقيود والتراخيص.
+
+
+## إدخال نصوص الشاملة إلى قاعدة القضايا
+
+بعد تنزيل المجلدات، أنشئ قاعدة التوثيق ثم أدخل صفحات الكتب:
+
+```bash
+python research/init_db.py --db data/illal-research.sqlite
+python research/ingest_shamela.py --root data/shamela --db data/illal-research.sqlite
+```
+
+يحتفظ المستورد بنص الصفحة الأصلي والحواشي وبيانات الجزء والصفحة وتسلسل القراءة، ويربط كل صفحة بشاهد الكتاب وبياناته الببليوغرافية. الكتب الموسومة `is_hidden` تُستبعد افتراضيًا. لا يجري المستورد تطبيع النص أو تقسيم المسائل أو توحيد الرواة؛ تلك مراحل لاحقة يجب أن تحفظ مواضعها ومراجعاتها.
