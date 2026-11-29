@@ -32,6 +32,11 @@ jobs:
             --source data/hadith-kg.db \
             --out data/derived \
             --min-routes "${{ inputs.min_routes || '2' }}"
+      - name: Build weakly supervised isnad extraction examples
+        run: |
+          python research/build_isnad_supervision.py \
+            --source data/hadith-kg.db \
+            --out data/derived/isnad_extraction_weak_sft.jsonl
       - name: Package extracted corpus
         run: |
           tar -czf hadith-route-corpus.tar.gz -C data/derived .
