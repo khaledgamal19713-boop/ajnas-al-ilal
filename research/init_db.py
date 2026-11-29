@@ -16,6 +16,7 @@ def initialize(db_path, schema_path=None):
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_passage_witness_page ON source_passages(witness_id,external_book_id,external_page_id)")
     db.executescript((here / "passage_aux.sql").read_text(encoding="utf-8"))
     db.executescript((here / "case_annotation_v2.sql").read_text(encoding="utf-8"))
+    db.executescript((here / "text_mining_v1.sql").read_text(encoding="utf-8"))
     db.commit()
     violations = db.execute("PRAGMA foreign_key_check").fetchall()
     integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
