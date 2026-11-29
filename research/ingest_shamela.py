@@ -56,15 +56,17 @@ def main():
             continue
         title=meta.get("title_ar") or pages_path.parent.name
         author=meta.get("main_author_name_ar")
-        cur=db.execute("""INSERT INTO source_witnesses
-          (source_id,work_title,author,publisher,edition_statement,volume_count,digital_url,
+        book_id=str(meta.get("book_id"))
+        db.execute("""INSERT OR IGNORE INTO source_witnesses
+          (source_id,external_book_id,work_title,author,publisher,edition_statement,volume_count,digital_url,
            witness_type,verification_status,notes)
-          VALUES(?,?,?,?,?,?,?,?,?,?)""",
-          (SOURCE_ID,title,author,None,meta.get("betaka_text"),
+          VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+          (SOURCE_ID,book_id,title,author,None,meta.get("betaka_text"),
            meta.get("volume_count_observed") or None,SOURCE_URL,
-           "digital_text","unverified",
-           "book_id="+str(meta.get("book_id"))+"; category="+str(meta.get("category_name_ar"))))
-        witness_id=cur.lastrowid
+           "digital_text","unverified","category="+str(meta.get("category_name_ar"))))
+        witness_id=db.execute(
+            "SELECT witness_id FROM source_witnesses WHERE source_id=? AND external_book_id=?",
+            (SOURCE_ID,book_id)).fetchone()[0]
         total_books+=1
         with pages_path.open(encoding="utf-8") as stream:
             for line_no,line in enumerate(stream,1):
@@ -79,16 +81,20 @@ def main():
                     errors.append({"file":str(pages_path),"line":line_no,"error":"body is not text"})
                     continue
                 digest=hashlib.sha256(body.encode("utf-8")).hexdigest()
-                cur=db.execute("""INSERT INTO source_passages
+                book_key=str(meta.get("book_id"))
+                page_key=str(page.get("page_id"))
+                db.execute("""INSERT OR IGNORE INTO source_passages
                   (witness_id,external_book_id,external_page_id,volume_label,page_label,
                    text_original,text_sha256,extraction_method,review_status)
                   VALUES(?,?,?,?,?,?,?,?,?)""",
-                  (witness_id,str(meta.get("book_id")),str(page.get("page_id")),
+                  (witness_id,book_key,page_key,
                    str(page.get("part")) if page.get("part") is not None else None,
                    str(page.get("page_num")) if page.get("page_num") is not None else None,
                    body,digest,"shamela4_pages_jsonl","machine_extracted"))
-                passage_id=cur.lastrowid
-                db.execute("""INSERT INTO passage_aux
+                passage_id=db.execute(
+                    "SELECT passage_id FROM source_passages WHERE witness_id=? AND external_book_id=? AND external_page_id=?",
+                    (witness_id,book_key,page_key)).fetchone()[0]
+                db.execute("""INSERT OR REPLACE INTO passage_aux
                   (passage_id,page_order,shamela_page_id,footnotes_original,hints_json,
                    services_raw_json,source_relative_path)
                   VALUES(?,?,?,?,?,?,?)""",
