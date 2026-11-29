@@ -110,6 +110,7 @@ def main():
     a.output.parent.mkdir(parents=True, exist_ok=True)
     counts = Counter()
     event_count = 0
+    groups_with_contrasts = set()
     with a.input.open(encoding="utf-8") as src, a.output.open("w", encoding="utf-8") as out:
         for line in src:
             if not line.strip():
@@ -157,7 +158,7 @@ def main():
             }
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             counts["different_chain_pairs_emitted"] += 1
-            counts["groups_with_contrasts"].add(gid) if False else None
+            groups_with_contrasts.add(gid)
 
     report = {
         "input": str(a.input),
@@ -167,6 +168,7 @@ def main():
         "groups_with_anchor_chain": len(anchors),
         "empty_anchor_chains": empty_chains,
         "different_chain_pairs_emitted": counts["different_chain_pairs_emitted"],
+        "groups_with_contrasts": len(groups_with_contrasts),
         "identical_chain_pairs_skipped": counts["identical_chain_pairs"],
         "empty_comparison_chains_skipped": counts["empty_comparison_chains"],
         "difference_events_emitted": event_count,
