@@ -12,6 +12,8 @@ def main():
     db=sqlite3.connect(a.db)
     db.execute("PRAGMA foreign_keys=ON")
     db.executescript(schema)
+    aux=Path(__file__).with_name("passage_aux.sql").read_text(encoding="utf-8")
+    db.executescript(aux)
     db.commit()
     violations=db.execute("PRAGMA foreign_key_check").fetchall()
     integrity=db.execute("PRAGMA integrity_check").fetchone()[0]
