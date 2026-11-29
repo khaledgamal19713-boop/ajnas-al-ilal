@@ -20,6 +20,8 @@ class ShamelaIngestSmokeTest(unittest.TestCase):
             dbpath=Path(td)/"research.sqlite"
             init=subprocess.run([sys.executable,str(INIT),"--db",str(dbpath)],capture_output=True,text=True)
             self.assertEqual(init.returncode,0,init.stdout+init.stderr)
+            init_again=subprocess.run([sys.executable,str(INIT),"--db",str(dbpath)],capture_output=True,text=True)
+            self.assertEqual(init_again.returncode,0,init_again.stdout+init_again.stderr)
             run=subprocess.run([sys.executable,str(SCRIPT),"--root",str(root),"--db",str(dbpath)],
                                capture_output=True,text=True)
             self.assertEqual(run.returncode,0,run.stdout+run.stderr)
