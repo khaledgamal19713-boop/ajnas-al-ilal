@@ -12,6 +12,7 @@ on:
         default: "2"
 jobs:
   build-corpus:
+    # Uses the streaming single-join extractor to process the full selected corpus.
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
