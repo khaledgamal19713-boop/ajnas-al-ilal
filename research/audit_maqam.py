@@ -70,10 +70,14 @@ def main():
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
     reports = {}
+    errors = {}
     for name in SPLITS:
         path = a.data_dir / name
         if path.exists():
-            reports[name] = inspect_csv(path)
+            try:
+                reports[name] = inspect_csv(path)
+            except Exception as exc:
+                errors[name] = str(exc)
     for script in ("imlaay", "uthmani"):
         train = reports.get(f"Q_Train_{script}.csv")
         tune = reports.get(f"Q_Tune_{script}.csv")
@@ -92,6 +96,8 @@ def main():
         "code_license": "MIT",
         "citation": "https://aclanthology.org/2026.arabicnlp-main.11/",
         "reports": reports,
+        "audit_errors": errors,
+        "audit_status": "complete" if not errors else "partial_with_file_errors",
         "training_policy": (
             "Use Q_Train for fitting and Q_Tune for validation only after the "
             "word-position split audit; do not use Q_All as a held-out test set."
