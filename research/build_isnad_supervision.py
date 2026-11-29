@@ -5,7 +5,7 @@ Only single-chain hadiths whose inline narrator IDs exactly match the ordered
 chain (excluding the collection author) are emitted. This is NOT expert-adjudicated
 illal reasoning data and is rejected by the main fine-tuning validator until reviewed.
 """
-import argparse, hashlib, json, sqlite3
+import argparse, hashlib, json, sqlite3, re, unicodedata
 from pathlib import Path
 from collections import Counter
 from datetime import datetime, timezone
@@ -29,6 +29,37 @@ def stable_split(group_key):
     n=int(hashlib.sha256(str(group_key).encode("utf-8")).hexdigest()[:8],16)%100
     return "train" if n<90 else ("validation" if n<95 else "test")
 
+
+def normalised_text_hash(text):
+    text = unicodedata.normalize("NFC", re.sub(r"\\s+", " ", text or "").strip())
+    return hashlib.sha256(text.encode("utf-8")).hexdigest() if text else None
+
+class SplitComponents:
+    """Union meaning-group keys that share an identical normalized source text."""
+    def __init__(self):
+        self.parent = {}
+
+    def add(self, key):
+        self.parent.setdefault(key, key)
+
+    def find(self, key):
+        self.add(key)
+        root = key
+        while self.parent[root] != root:
+            root = self.parent[root]
+        while self.parent[key] != key:
+            nxt = self.parent[key]
+            self.parent[key] = root
+            key = nxt
+        return root
+
+    def union(self, left, right):
+        a, b = self.find(left), self.find(right)
+        if a == b:
+            return
+        lo, hi = sorted((a, b))
+        self.parent[hi] = lo
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--source",required=True,type=Path)
@@ -46,10 +77,27 @@ def main():
     db.execute("CREATE TEMP TABLE single_sanads(hadith_id INTEGER PRIMARY KEY,sanad_id INTEGER NOT NULL)")
     db.execute("""INSERT INTO single_sanads
       SELECT hadith_id,MIN(id) FROM sanads GROUP BY hadith_id HAVING COUNT(*)=1""")
-    hadiths=db.execute("""SELECT h.id,h.book_id,b.name AS book_name,h.no_inbook,
+    hadith_sql = """SELECT h.id,h.book_id,b.name AS book_name,h.no_inbook,
         h.page_no,h.group_id,h.nass,s.sanad_id
       FROM single_sanads s JOIN hadiths h ON h.id=s.hadith_id
-      JOIN books b ON b.id=h.book_id ORDER BY h.id""")
+      JOIN books b ON b.id=h.book_id ORDER BY h.id"""
+
+    # Prevent leakage when the exact same text occurs under different source
+    # meaning_group_id values (e.g. parallel entries in two collections).
+    components = SplitComponents()
+    first_case_by_text = {}
+    duplicate_text_links = 0
+    for h in db.execute(hadith_sql):
+        hid = h["id"]
+        key = ("group:" + str(h["group_id"])) if h["group_id"] is not None else ("hadith:" + str(hid))
+        components.add(key)
+        text_hash = normalised_text_hash(h["nass"] or "")
+        if text_hash:
+            prior = first_case_by_text.setdefault(text_hash, key)
+            if prior != key:
+                components.union(prior, key)
+                duplicate_text_links += 1
+    hadiths=db.execute(hadith_sql)
     mentions=GroupedCursor(db.execute("""SELECT hr.hadith_id,hr.seq,hr.rawi_id,hr.start,hr.end
       FROM hadith_rawis hr JOIN single_sanads s ON s.hadith_id=hr.hadith_id
       ORDER BY hr.hadith_id,hr.seq"""))
@@ -88,13 +136,14 @@ def main():
                 counts["invalid_text_span"]+=1
                 continue
             case_key=("group:"+str(h["group_id"])) if h["group_id"] is not None else ("hadith:"+str(hid))
-            split=stable_split(case_key)
+            component_key=components.find(case_key)
+            split=stable_split(component_key)
             target={"narrator_mentions":spans,
                     "chain_narrator_ids_author_to_sahabi":chain_ids,
                     "source_chain_excludes_collection_author":True}
             row={
               "example_id":"hkg-single-chain-"+str(hid),
-              "case_id":case_key,
+              "case_id":component_key,
               "split":split,
               "adjudication_status":"source_structured_annotation",
               "supervision_status":"source_linked_weak_supervision",
@@ -119,7 +168,9 @@ def main():
     report={"created_at_utc":datetime.now(timezone.utc).isoformat(),
       "source":str(a.source),"examples_emitted":counts["exact_sequence_matches_emitted"],
       "counts":dict(counts),"output":a.out.name,
-      "split_method":"stable SHA-256 bucket on meaning_group_id; hadith_id fallback",
+      "split_method":"stable SHA-256 bucket on connected components of meaning_group_id and exact NFC/whitespace-normalized input_text; hadith_id fallback",
+      "duplicate_text_component_links":duplicate_text_links,
+      "split_components":len({components.find(k) for k in components.parent}),
       "supervision":"source-linked weak supervision; NOT human verified",
       "training_gate":"Main train_lora.py validator intentionally rejects this data until expert review.",
       "limitations":["Single-chain hadiths only.","Exact narrator-ID sequence match required.",
