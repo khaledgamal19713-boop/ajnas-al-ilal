@@ -44,7 +44,7 @@ def main():
     # deviation from the desired per-label and total split sizes.
     group_keys=list(books); rng.shuffle(group_keys)
     group_keys.sort(key=lambda b:(min(label_books[l] for l in book_labels[b]),
-                                  -sum(book_labels[l] == 1 for l in book_labels[b]),
+                                  -sum(label_books[l] == 1 for l in book_labels[b]),
                                   -len(books[b])))
     target={s:{l:counts[l]*ratio for l in labels} for s,ratio in RATIOS.items()}
     target_total={s:sum(counts.values())*ratio for s,ratio in RATIOS.items()}
