@@ -1,1 +1,0 @@
-This directory is tested by the research-pipeline workflow; see test_validate_training_data.py.
