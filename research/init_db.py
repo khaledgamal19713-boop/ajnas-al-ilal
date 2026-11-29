@@ -12,6 +12,10 @@ def main():
     db=sqlite3.connect(a.db)
     db.execute("PRAGMA foreign_keys=ON")
     db.executescript(schema)
+    cols={r[1] for r in db.execute("PRAGMA table_info(source_witnesses)")}
+    if "external_book_id" not in cols:
+        db.execute("ALTER TABLE source_witnesses ADD COLUMN external_book_id TEXT")
+    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_witness_source_book ON source_witnesses(source_id,external_book_id)")
     aux=Path(__file__).with_name("passage_aux.sql").read_text(encoding="utf-8")
     db.executescript(aux)
     db.commit()
