@@ -36,7 +36,8 @@ def find_candidates(text, window_chars):
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--db",required=True,type=Path)
-    ap.add_argument("--out",type=Path,default=None)
+    ap.add_argument("--out",type=Path,default=None,help="JSON report path")
+    ap.add_argument("--jsonl",type=Path,default=None,help="Export candidate records with source locators")
     ap.add_argument("--window-chars",type=int,default=1400)
     ap.add_argument("--limit-passages",type=int,default=0)
     args=ap.parse_args()
@@ -70,6 +71,20 @@ def main():
     db.commit()
     total=db.execute("SELECT COUNT(*) FROM text_mining_candidates").fetchone()[0]
     pending=db.execute("SELECT COUNT(*) FROM text_mining_candidates WHERE review_status='pending'").fetchone()[0]
+    if args.jsonl:
+        args.jsonl.parent.mkdir(parents=True,exist_ok=True)
+        export_sql = """SELECT c.candidate_id,c.marker_family,c.marker_text,c.marker_start,c.marker_end,
+          c.window_start,c.window_end,c.candidate_text,c.review_status,
+          p.external_book_id,p.external_page_id,p.volume_label,p.page_label,
+          w.work_title,w.author,s.source_id,s.canonical_url
+          FROM text_mining_candidates c
+          JOIN source_passages p ON p.passage_id=c.passage_id
+          JOIN source_witnesses w ON w.witness_id=p.witness_id
+          JOIN source_registry s ON s.source_id=w.source_id
+          ORDER BY c.candidate_id"""
+        with args.jsonl.open("w",encoding="utf-8") as out:
+            for rec in db.execute(export_sql):
+                out.write(json.dumps(dict(zip([d[0] for d in db.execute(export_sql).description], rec)),ensure_ascii=False)+"\\n")
     report={"extractor_version":VERSION,"passages_scanned":min(processed,args.limit_passages) if args.limit_passages else processed,
             "marker_hits_seen":sum(counts.values()),"candidate_records_total":total,
             "pending_review_total":pending,"hits_by_marker_family":dict(counts),
