@@ -31,7 +31,7 @@ def stable_split(group_key):
 
 
 def normalised_text_hash(text):
-    text = unicodedata.normalize("NFC", re.sub(r"\s+, " ", text or "").strip())
+    text = unicodedata.normalize("NFC", re.sub(r"\s+", " ", text or "").strip())
     return hashlib.sha256(text.encode("utf-8")).hexdigest() if text else None
 
 class SplitComponents:
