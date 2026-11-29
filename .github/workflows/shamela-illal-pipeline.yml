@@ -1,5 +1,9 @@
 name: Build classical illal text candidates
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/shamela-illal-pipeline.yml"
   workflow_dispatch:
     inputs:
       category:
