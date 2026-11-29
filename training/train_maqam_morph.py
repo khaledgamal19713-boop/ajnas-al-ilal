@@ -113,6 +113,8 @@ def main():
 
     train_rows = read_jsonl(a.data_dir / "train.jsonl")
     val_rows = read_jsonl(a.data_dir / "validation.jsonl")
+    test_path = a.data_dir / "test.jsonl"
+    test_rows = read_jsonl(test_path) if test_path.exists() else []
     if not train_rows or not val_rows:
         raise SystemExit("Train and validation sets must both be non-empty")
 
@@ -132,8 +134,10 @@ def main():
 
     train_ds = MorphDataset(train_rows, char_vocab, label_vocabs, a.max_chars)
     val_ds = MorphDataset(val_rows, char_vocab, label_vocabs, a.max_chars)
+    test_ds = MorphDataset(test_rows, char_vocab, label_vocabs, a.max_chars) if test_rows else None
     train_dl = DataLoader(train_ds, batch_size=a.batch_size, shuffle=True, collate_fn=collate)
     val_dl = DataLoader(val_ds, batch_size=a.batch_size, shuffle=False, collate_fn=collate)
+    test_dl = DataLoader(test_ds, batch_size=a.batch_size, shuffle=False, collate_fn=collate) if test_ds else None
     class_sizes = {f: len(label_vocabs[f]) for f in FEATURES}
     model = MultiTaskCharBiGRU(len(char_vocab), class_sizes)
     device = torch.device("cpu")
@@ -169,6 +173,7 @@ def main():
         "architecture": {"embedding": 64, "bigru_hidden": 128, "pooling": "masked_mean"},
     }, weights_path)
     final_metrics = metrics(model, val_dl, device)
+    final_test_metrics = metrics(model, test_dl, device) if test_dl else None
     manifest = {
         "model": "Ajnas MAQAM Quranic Morphology v0.1",
         "architecture": "character embedding(64) + BiGRU(128) + 19 categorical feature heads",
@@ -181,6 +186,7 @@ def main():
         "training_device": "CPU",
         "history": history,
         "final_validation": final_metrics,
+        "independent_gold_test": final_test_metrics,
         "data_source": "CAMeL-Lab MAQAM Quranic Arabic Morphological Analysis and Disambiguation",
         "data_license": "CC-BY-4.0",
         "warning": "This model is trained on Quranic Arabic word-level morphology. It is not a general Arabic morphology model and does not perform syntactic parsing or hadith criticism."
