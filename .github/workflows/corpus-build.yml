@@ -8,6 +8,8 @@ on:
       - ".github/workflows/train-isnad-graph-weights.yml"
       - "training/train_isnad_graph_embeddings.py"
       - "training/train_isnad_tagger.py"
+      - "research/build_route_contrasts.py"
+      - "research/test_route_contrasts.py"
   workflow_dispatch:
     inputs:
       min_routes:
@@ -41,6 +43,14 @@ jobs:
           python research/build_isnad_supervision.py \
             --source data/hadith-kg.db \
             --out data/derived/isnad_extraction_weak_sft.jsonl
+      - name: Build ordered route contrast dataset
+        run: |
+          python research/build_route_contrasts.py \\
+            --input data/derived/candidate_routes.jsonl \\
+            --output data/derived/route_contrasts.jsonl
+      - name: Run route contrast unit tests
+        run: |
+          python -m unittest discover -s research -p "test_route_contrasts.py" -v
       - name: Package extracted corpus
         run: |
           tar -czf hadith-route-corpus.tar.gz -C data/derived .
