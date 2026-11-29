@@ -56,15 +56,18 @@ def main():
  if not tr or not te:raise SystemExit("Empty train/test split")
  freq=Counter(t for r in tr for t in tok(r["input_text"])); vocab={"<PAD>":0,"<UNK>":1}
  for t,_ in freq.most_common(30000):vocab.setdefault(t,len(vocab))
- train=DS(tr,vocab,lm,512); valid=DS(va,vocab,lm,512); test=DS(te,vocab,lm,512)
+ train=DS(tr,vocab,lm,256); valid=DS(va,vocab,lm,256); test=DS(te,vocab,lm,256)
  dl=lambda ds,sh:DataLoader(ds,batch_size=32,shuffle=sh,collate_fn=collate)
  device=torch.device("cpu"); model=Classifier(len(vocab),len(labels)).to(device)
- opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.01); loss_fn=nn.CrossEntropyLoss()
+ opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.01)
+ train_counts=Counter(r["label"] for r in tr)
+ weights=torch.tensor([(sum(train_counts.values())/(len(labels)*max(1,train_counts.get(label,0))))**0.5 for label in labels],dtype=torch.float)
+ loss_fn=nn.CrossEntropyLoss(weight=weights)
  best=-1; best_state=None; history=[]
  for ep in range(1,a.epochs+1):
   model.train(); ls=[]
   for x,y in dl(train,True):
-   opt.zero_grad(); loss=loss_fn(model(x),y);loss.backward();nn.utils.clip_grad_norm_(model.parameters(),1);opt.step();ls.append(float(loss))
+   opt.zero_grad(); loss=loss_fn(model(x),y);loss.backward();nn.utils.clip_grad_norm_(model.parameters(),1);opt.step();ls.append(float(loss.detach()))
   vm=metrics(model,dl(valid,False),device,len(labels)) if len(valid) else {"macro_f1":0}
   tm=metrics(model,dl(test,False),device,len(labels))
   history.append({"epoch":ep,"train_loss":sum(ls)/max(1,len(ls)),"validation_macro_f1":vm["macro_f1"],"test":tm})
@@ -73,11 +76,11 @@ def main():
  final=metrics(model,dl(test,False),device,len(labels))
  a.output.mkdir(parents=True,exist_ok=True)
  torch.save({"state_dict":model.state_dict(),"vocab":vocab,"labels":labels,
-  "architecture":"Embedding128 + BiGRU96x2 + max-pool + MLP","max_length":512},a.output/"critic_marker_classifier.pt")
+  "architecture":"Embedding128 + BiGRU96x2 + max-pool + MLP","max_length":256},a.output/"critic_marker_classifier.pt")
  manifest={"model":"Ajnas Critic Marker Classifier v0.1","task":"classify source-discovery marker family in Arabic critic-text context",
   "labels":labels,"parameter_count":sum(p.numel() for p in model.parameters()),"vocabulary_size":len(vocab),
   "train_examples":len(train),"validation_examples":len(valid),"test_examples":len(test),
-  "split_unit":"book-level","device":"CPU","epochs":a.epochs,"history":history,"final_test":final,
+  "split_unit":"book-level","device":"CPU","epochs":a.epochs,"history":history,"final_test":final,"train_label_counts":dict(train_counts),
   "supervision":"weak regex marker-family labels only",
   "limitations":["Does not identify actual speaker or critic.","Does not determine whether a passage is a complete case.",
    "Does not infer hadith defects or issue judgments.","Book-level split reduces but does not eliminate lexical-template leakage."]}
