@@ -10,6 +10,8 @@ on:
       - "training/train_isnad_tagger.py"
       - "research/build_route_contrasts.py"
       - "research/test_route_contrasts.py"
+      - "research/build_isnad_supervision.py"
+      - "research/test_isnad_supervision_splits.py"
   workflow_dispatch:
     inputs:
       min_routes:
@@ -43,6 +45,9 @@ jobs:
           python research/build_isnad_supervision.py \
             --source data/hadith-kg.db \
             --out data/derived/isnad_extraction_weak_sft.jsonl
+      - name: Run split leakage unit tests
+        run: |
+          python -m unittest discover -s research -p "test_isnad_supervision_splits.py" -v
       - name: Build ordered route contrast dataset
         run: |
           python research/build_route_contrasts.py \
