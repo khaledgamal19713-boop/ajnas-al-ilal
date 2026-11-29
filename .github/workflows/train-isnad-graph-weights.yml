@@ -1,0 +1,51 @@
+name: Train narrator graph embeddings
+on:
+  workflow_run:
+    workflows: ["Build real hadith route corpus"]
+    types: [completed]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  train:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download route corpus artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: hadith-route-corpus
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: corpus-artifact
+      - name: Unpack source routes
+        run: |
+          mkdir -p corpus
+          tar -xzf corpus-artifact/hadith-route-corpus.tar.gz -C corpus
+          test -s corpus/candidate_routes.jsonl
+          wc -l corpus/candidate_routes.jsonl
+      - name: Install CPU PyTorch
+        run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - name: Train directed narrator graph embeddings
+        run: |
+          python training/train_isnad_graph_embeddings.py             --input corpus/candidate_routes.jsonl             --output output/narrator-graph             --dim 128 --epochs 5 --max-train-edges 500000
+      - name: Package and checksum
+        run: |
+          sha256sum output/narrator-graph/* > output/narrator-graph/SHA256SUMS
+          tar -czf ajnas-narrator-graph-weights.tar.gz -C output/narrator-graph .
+          sha256sum ajnas-narrator-graph-weights.tar.gz > ajnas-narrator-graph-weights.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ajnas-narrator-graph-weights
+          path: |
+            ajnas-narrator-graph-weights.tar.gz
+            ajnas-narrator-graph-weights.sha256
+          retention-days: 90
