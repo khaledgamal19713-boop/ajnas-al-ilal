@@ -16,7 +16,6 @@ def connect_readonly(path:Path)->sqlite3.Connection:
     uri="file:"+path.resolve().as_posix()+"?mode=ro"
     db=sqlite3.connect(uri,uri=True)
     db.row_factory=sqlite3.Row
-    db.execute("PRAGMA query_only=ON")
     return db
 
 def rows_as_dicts(cursor):
