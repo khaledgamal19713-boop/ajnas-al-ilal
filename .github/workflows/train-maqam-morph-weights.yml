@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install PyTorch
-        run: pip install torch
+        run: pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
       - name: Download pinned MAQAM source
         run: |
           git clone --filter=blob:none https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus.git vendor/maqam
