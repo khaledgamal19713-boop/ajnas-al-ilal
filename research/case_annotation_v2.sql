@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS case_adjudications (
   alternative_explanations TEXT,
   reviewer TEXT NOT NULL,
   reviewer_qualification TEXT NOT NULL,
-  source_refs_json TEXT NOT NULL,
+  source_refs_json TEXT NOT NULL CHECK(length(trim(source_refs_json)) > 2),
   adjudicated_at_utc TEXT NOT NULL,
   supersedes_adjudication_id INTEGER REFERENCES case_adjudications(adjudication_id),
   is_final INTEGER NOT NULL DEFAULT 0 CHECK(is_final IN (0,1)),
