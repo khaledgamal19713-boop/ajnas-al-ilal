@@ -1,0 +1,45 @@
+name: Build real hadith route corpus
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/corpus-build.yml"
+  workflow_dispatch:
+    inputs:
+      min_routes:
+        description: "Minimum number of routes in a meaning group"
+        required: true
+        default: "2"
+jobs:
+  build-corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install downloader
+        run: pip install -U huggingface_hub
+      - name: Download canonical Hadith Knowledge Graph
+        run: |
+          mkdir -p data
+          hf download emadjumaah/hadith-kg hadith-kg.db --repo-type dataset --local-dir data
+      - name: Extract all multi-route meaning groups
+        run: |
+          python research/ingest_hkg.py \
+            --source data/hadith-kg.db \
+            --out data/derived \
+            --min-routes "${{ inputs.min_routes || '2' }}"
+      - name: Package extracted corpus
+        run: |
+          tar -czf hadith-route-corpus.tar.gz -C data/derived .
+          sha256sum hadith-route-corpus.tar.gz > hadith-route-corpus.sha256
+          cat data/derived/ingest_report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hadith-route-corpus
+          path: |
+            hadith-route-corpus.tar.gz
+            hadith-route-corpus.sha256
+          retention-days: 30
