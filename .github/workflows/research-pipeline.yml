@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - "research/**"
+      - "training/**"
       - ".github/workflows/research-pipeline.yml"
   pull_request:
     paths:
