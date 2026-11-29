@@ -63,6 +63,27 @@ def difference_events(left, right, matches):
     return events
 
 
+def narrator_details(route):
+    """Preserve source-provided narrator metadata for expert inspection."""
+    members = route.get("narrators_source_order") or []
+    out = []
+    for member in sorted(members, key=lambda x: int(x.get("pos") or 0)):
+        if int(member.get("pos") or 0) <= 0 or member.get("rawi_id") is None:
+            continue
+        out.append({
+            "position": int(member.get("pos") or 0),
+            "narrator_id": int(member["rawi_id"]),
+            "name": member.get("name"),
+            "nickname": member.get("nickname"),
+            "rank": member.get("rank"),
+            "tabaka": member.get("tabaka"),
+            "has_tadlis": member.get("has_tadlis"),
+            "has_ikhtilat": member.get("has_ikhtilat"),
+            "is_stub": member.get("is_stub"),
+        })
+    return out
+
+
 def route_ref(route):
     loc = route.get("source_locator") or {}
     return {
@@ -144,6 +165,8 @@ def main():
                 "comparison_route": route_ref(route),
                 "baseline_narrator_ids": left,
                 "comparison_narrator_ids": right,
+                "baseline_chain_source_metadata": narrator_details(anchor),
+                "comparison_chain_source_metadata": narrator_details(route),
                 "shared_ordered_narrator_ids": [left[i] for i, _ in matches],
                 "difference_events": events,
                 "source_refs": [
