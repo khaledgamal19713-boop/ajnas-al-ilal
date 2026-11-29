@@ -26,10 +26,10 @@ class IsnadSupervisionTest(unittest.TestCase):
               INSERT INTO sanad_rawis VALUES(101,0,999);
               INSERT INTO sanad_rawis VALUES(101,1,3);
               INSERT INTO sanad_rawis VALUES(101,2,4);
-              INSERT INTO hadith_rawis VALUES(10,0,1,7,10);
-              INSERT INTO hadith_rawis VALUES(10,1,2,14,17);
-              INSERT INTO hadith_rawis VALUES(11,0,3,7,10);
-              INSERT INTO hadith_rawis VALUES(11,1,999,14,18);
+              INSERT INTO hadith_rawis VALUES(10,0,1,6,9);
+              INSERT INTO hadith_rawis VALUES(10,1,2,13,17);
+              INSERT INTO hadith_rawis VALUES(11,0,3,6,9);
+              INSERT INTO hadith_rawis VALUES(11,1,999,13,17);
             """)
             db.commit(); db.close()
             run=subprocess.run([sys.executable,str(SCRIPT),"--source",str(src),"--out",str(out)],
