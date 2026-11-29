@@ -160,7 +160,7 @@ def main():
         print(json.dumps(history[-1], ensure_ascii=False))
 
     a.output_dir.mkdir(parents=True, exist_ok=True)
-    weights_path = a.output_dir / "maqam_char_bigr u.pt"
+    weights_path = a.output_dir / "maqam_char_bigru.pt"
     torch.save({
         "state_dict": model.state_dict(),
         "char_vocab": char_vocab,
