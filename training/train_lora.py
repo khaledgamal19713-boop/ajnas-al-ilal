@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """QLoRA supervised fine-tuning on human-verified hadith-criticism examples."""
-import argparse, json
+import argparse, json, subprocess, sys
 from pathlib import Path
 import torch
 from torch.utils.data import Dataset
@@ -22,10 +22,12 @@ class JsonlChatDataset(Dataset):
                     add_generation_prompt=False)
             full=full[:max_length]
             prompt_len=min(len(prompt),len(full))
+            if prompt_len >= len(full):
+                continue
             labels=list(full)
             labels[:prompt_len]=[-100]*prompt_len
             self.rows.append({"input_ids":full,"attention_mask":[1]*len(full),"labels":labels})
-        if not self.rows: raise ValueError("No train examples found")
+        if not self.rows: raise ValueError("No train examples with target tokens found after truncation")
     def __len__(self): return len(self.rows)
     def __getitem__(self,i): return self.rows[i]
 
@@ -54,6 +56,7 @@ def main():
     p.add_argument("--learning-rate",type=float,default=1e-4)
     p.add_argument("--no-4bit",action="store_true")
     a=p.parse_args()
+    subprocess.run([sys.executable,str(Path(__file__).with_name("validate_training_data.py")), "--input",a.input],check=True)
     if not torch.cuda.is_available():
         raise SystemExit("CUDA GPU is required for this QLoRA training script.")
     tokenizer=AutoTokenizer.from_pretrained(a.model)
