@@ -18,8 +18,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile
-        run: python -m compileall -q research
+        run: python -m compileall -q research training
       - name: Test multi-route importer
         run: python -m unittest discover -s research -p "test_*.py" -v
+      - name: Test training-data validator
+        run: python -m unittest discover -s training -p "test_*.py" -v
       - name: Initialize schema
         run: python research/init_db.py --db /tmp/illal-research.sqlite
