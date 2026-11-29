@@ -83,8 +83,10 @@ def main():
           JOIN source_registry s ON s.source_id=w.source_id
           ORDER BY c.candidate_id"""
         with args.jsonl.open("w",encoding="utf-8") as out:
-            for rec in db.execute(export_sql):
-                out.write(json.dumps(dict(zip([d[0] for d in db.execute(export_sql).description], rec)),ensure_ascii=False)+"\\n")
+            export_cursor=db.execute(export_sql)
+            columns=[d[0] for d in export_cursor.description]
+            for rec in export_cursor:
+                out.write(json.dumps(dict(zip(columns,rec)),ensure_ascii=False)+"\\n")
     report={"extractor_version":VERSION,"passages_scanned":min(processed,args.limit_passages) if args.limit_passages else processed,
             "marker_hits_seen":sum(counts.values()),"candidate_records_total":total,
             "pending_review_total":pending,"hits_by_marker_family":dict(counts),
