@@ -1,0 +1,40 @@
+name: Train MAQAM Quranic morphology weights
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/train-maqam-morph-weights.yml"
+      - "training/build_maqam_morph_dataset.py"
+      - "training/train_maqam_morph.py"
+  workflow_dispatch:
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyTorch
+        run: pip install torch
+      - name: Download pinned MAQAM source
+        run: |
+          git clone --filter=blob:none https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus.git vendor/maqam
+          git -C vendor/maqam checkout 2e52c1354a901e998a311c94f43d14c99f467f6f
+          mkdir -p data/maqam
+          cp -a vendor/maqam/data/. data/maqam/
+      - name: Build leak-checked training data
+        run: |
+          python training/build_maqam_morph_dataset.py --data-dir data/maqam --output-dir data/maqam-training
+          cat data/maqam-training/dataset_manifest.json
+          cat data/maqam-training/dataset_manifest.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Train morphology weights
+        run: |
+          python training/train_maqam_morph.py --data-dir data/maqam-training --output-dir outputs/maqam-morph --epochs 8 --batch-size 256
+          cat outputs/maqam-morph/training_manifest.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ajnas-maqam-morph-weights
+          path: outputs/maqam-morph/
+          retention-days: 30
