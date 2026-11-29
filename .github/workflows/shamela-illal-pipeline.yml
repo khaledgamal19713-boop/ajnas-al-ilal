@@ -1,0 +1,58 @@
+name: Build classical illal text candidates
+on:
+  workflow_dispatch:
+    inputs:
+      category:
+        description: "Shamela category folder"
+        required: true
+        default: "09__العلل-والسؤلات-الحديثية"
+      window_chars:
+        description: "Context window around each marker"
+        required: true
+        default: "1400"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Hugging Face downloader
+        run: pip install -U huggingface_hub
+      - name: Download selected Shamela category only
+        run: |
+          mkdir -p data/shamela
+          hf download AuthenticIlm/Shamela4_Full_DB \
+            --repo-type dataset \
+            --include "${{ inputs.category }}/**" \
+            --local-dir data/shamela
+      - name: Initialize provenance database
+        run: python research/init_db.py --db data/illal-research.sqlite
+      - name: Ingest original pages and footnotes
+        run: |
+          python research/ingest_shamela.py \
+            --root data/shamela \
+            --db data/illal-research.sqlite
+      - name: Discover critic-question and criticism markers
+        run: |
+          python research/extract_critic_candidates.py \
+            --db data/illal-research.sqlite \
+            --window-chars "${{ inputs.window_chars }}" \
+            --out data/critic-candidates-report.json \
+            --jsonl data/critic-candidates.jsonl
+      - name: Package review-ready candidate corpus
+        run: |
+          sha256sum data/critic-candidates.jsonl data/illal-research.sqlite > data/SHA256SUMS
+          tar -czf shamela-illal-candidates.tar.gz \
+            data/illal-research.sqlite \
+            data/critic-candidates.jsonl \
+            data/critic-candidates-report.json \
+            data/shamela_ingest_report.json \
+            data/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shamela-illal-candidates
+          path: shamela-illal-candidates.tar.gz
+          retention-days: 30
