@@ -58,7 +58,7 @@ def main():
     train_edges=list(train_counts.items())
     if a.max_train_edges and len(train_edges)>a.max_train_edges:
         train_edges=sorted(train_edges,key=lambda x:(-x[1],x[0]))[:a.max_train_edges]
-    nodes=sorted({n for (h,t),_ in train_edges})
+    nodes=sorted({n for (h,t),_ in train_edges for n in (h,t)})
     node_to_idx={n:i for i,n in enumerate(nodes)}
     train_pairs=[(node_to_idx[h],node_to_idx[t]) for (h,t),_ in train_edges if h in node_to_idx and t in node_to_idx]
     test_pairs=[(node_to_idx[h],node_to_idx[t]) for h,t in test_edges if h in node_to_idx and t in node_to_idx]
