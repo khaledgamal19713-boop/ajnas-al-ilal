@@ -1,0 +1,53 @@
+name: Train Arabic critic-text weights
+on:
+  workflow_run:
+    workflows: ["Build classical illal text candidates"]
+    types: [completed]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  train:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download source-linked Shamela candidates
+        uses: actions/download-artifact@v4
+        with:
+          name: shamela-illal-candidates
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: source-artifact
+      - name: Unpack and verify source corpus
+        run: |
+          mkdir -p source
+          tar -xzf source-artifact/shamela-illal-candidates.tar.gz -C source
+          test -s source/data/critic-candidates.jsonl
+          wc -l source/data/critic-candidates.jsonl
+      - name: Build book-separated weak-label dataset
+        run: |
+          python training/build_critic_act_dataset.py --input source/data/critic-candidates.jsonl --output data/critic_marker_dataset.jsonl
+      - name: Install CPU PyTorch
+        run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - name: Train classifier
+        run: python training/train_critic_marker_classifier.py --input data/critic_marker_dataset.jsonl --output output/critic-marker --epochs 12
+      - name: Package and checksum
+        run: |
+          sha256sum output/critic-marker/* > output/critic-marker/SHA256SUMS
+          tar -czf ajnas-critic-marker-weights.tar.gz -C output/critic-marker .
+          sha256sum ajnas-critic-marker-weights.tar.gz > ajnas-critic-marker-weights.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ajnas-critic-marker-weights
+          path: |
+            ajnas-critic-marker-weights.tar.gz
+            ajnas-critic-marker-weights.sha256
+          retention-days: 90
