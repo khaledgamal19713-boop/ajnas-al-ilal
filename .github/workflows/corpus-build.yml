@@ -12,7 +12,7 @@ on:
         default: "2"
 jobs:
   build-corpus:
-    # Uses the streaming single-join extractor to process the full selected corpus.\n    # Source database remains read-only; temporary selection keys live in SQLite temp storage.
+    # Uses the streaming single-join extractor to process the full selected corpus.\n    # Source database remains read-only; temporary selection keys live in SQLite temp storage.\n    # Route scan follows sanad primary keys to avoid a full external sort.
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
