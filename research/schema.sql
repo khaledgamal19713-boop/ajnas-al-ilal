@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS source_registry (
 CREATE TABLE IF NOT EXISTS source_witnesses (
   witness_id INTEGER PRIMARY KEY,
   source_id TEXT NOT NULL REFERENCES source_registry(source_id),
+  external_book_id TEXT,
   work_title TEXT NOT NULL,
   author TEXT,
   editor TEXT,
@@ -205,3 +206,5 @@ CREATE INDEX IF NOT EXISTS idx_segments_narrator ON route_segments(narrator_id);
 CREATE INDEX IF NOT EXISTS idx_statements_case ON critic_statements(case_id);
 CREATE INDEX IF NOT EXISTS idx_evidence_case_type ON evidence_items(case_id,evidence_type);
 CREATE INDEX IF NOT EXISTS idx_hypotheses_case ON critical_hypotheses(case_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_witness_source_book ON source_witnesses(source_id,external_book_id);
