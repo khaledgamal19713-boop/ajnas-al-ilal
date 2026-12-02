@@ -1,0 +1,30 @@
+--- a/src/lib/corpus/reader.server.ts
++++ b/src/lib/corpus/reader.server.ts
+@@
+ export const supabaseCorpusReader: CorpusReader = {
+   async search(kind, needle, limit) {
++    // HKG stores wording at the route level because parallel routes may differ.
++    // Search the read-only RPC instead of the shared hadith row, whose text
++    // fields are intentionally NULL for this source.
++    if (kind === "hadiths") {
++      const { data, error } = await db().rpc("search_hkg_routes", {
++        p_query: needle,
++        p_limit: limit,
++      });
++      if (error) throw new Error(`search_hkg_routes: ${error.message}`);
++      return ((data ?? []) as unknown as Array<Record<string, unknown>>).map((r) => ({
++        kind: "hadiths" as const,
++        recordId: String(r["route_id"]),
++        externalId: s(r["external_route_id"]),
++        textOriginal: String(r["route_full_text_original"] ?? r["route_matn_original"] ?? r["route_isnad_original"] ?? ""),
++        source: { key: "hkg_qataruts", title: s(r["source_title"]) },
++        locator: {
++          book: s(r["book_title"]),
++          volume: null,
++          page: s(r["page_locator"]),
++          hadith: s(r["hadith_number"]),
++        },
++      }));
++    }
+     const { select, match } = COLUMNS[kind];
+     const seen = new Map<string, CorpusHit>();
