@@ -1,0 +1,17 @@
+--- a/import_hkg_routes.py
++++ b/import_hkg_routes.py
+@@ -98,11 +98,11 @@
+         hid, row.get('book_name'), row.get('author_name'), row.get('book_name'),
+         str(row.get('no_inbook')) if row.get('no_inbook') is not None else None,
+         str(row.get('page_no')) if row.get('page_no') is not None else None,
+-        matn, isnad, row.get('nass'), row.get('hadith_grade'), j(hadith_payload)
++        None, None, None, row.get('hadith_grade'), j(hadith_payload)
+     ))
+     yield ('route', (
+-        rid, hid, str(row.get('selected_group_id', row.get('group_id', ''))),
+-        str(row.get('book_id', '')), hid,
++        rid, hid, (str(row.get('selected_group_id', row.get('group_id'))) if row.get('selected_group_id', row.get('group_id')) is not None else None),
++        (str(row.get('book_id')) if row.get('book_id') is not None else None), hid,
+         str(row.get('no_inbook')) if row.get('no_inbook') is not None else None,
+         str(row.get('page_no')) if row.get('page_no') is not None else None,
+         row.get('sanad_grade'), matn, isnad, row.get('nass'), j(route_payload)
